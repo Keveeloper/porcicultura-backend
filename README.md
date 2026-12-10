@@ -44,6 +44,34 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## Database migrations (TypeORM)
+
+`synchronize` is disabled by default: every schema change goes through a migration.
+The data source lives in `src/database/ormconfig.ts` and reads the same `POSTGRES_*` variables as the app.
+
+```bash
+# Change an entity, then generate a migration from the diff against your DB
+$ npm run migration:generate -- src/database/migrations/AddSomething
+
+# Create an empty migration to write by hand
+$ npm run migration:create -- src/database/migrations/AddSomething
+
+# Apply / list / undo the last one (local, from TypeScript sources)
+$ npm run migration:run
+$ npm run migration:show
+$ npm run migration:revert
+
+# Production: apply the compiled migrations in dist/ (run after `npm run build`)
+$ npm run migration:run:prod
+```
+
+## Deployment (Railway)
+
+- **Build command:** `npm run build` (auto-detected)
+- **Pre-deploy command:** `npm run migration:run:prod`
+- **Start command:** `npm run start:prod`
+- **Variables:** see `.env.example`. Point the `POSTGRES_*` variables to the Railway Postgres service with references, e.g. `POSTGRES_HOST=${{Postgres.PGHOST}}`.
+
 ## Run tests
 
 ```bash

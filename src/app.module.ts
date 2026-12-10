@@ -24,8 +24,13 @@ import { DailyMealsModule } from './daily_meals/daily_meals.module';
         username: configService.get<string>('POSTGRES_USER'),
         password: configService.get<string>('POSTGRES_PASSWORD'),
         database: configService.get<string>('POSTGRES_DB'),
+        ssl:
+          configService.get<string>('POSTGRES_SSL') === 'true'
+            ? { rejectUnauthorized: false }
+            : false,
         autoLoadEntities: true,
-        synchronize: true, // never use TRUE in production
+        // Schema changes go through migrations. Only enable for quick local experiments.
+        synchronize: configService.get<string>('DB_SYNCHRONIZE') === 'true',
       }),
     }),
     UsersModule,
