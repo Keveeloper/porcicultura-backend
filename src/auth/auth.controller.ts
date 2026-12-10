@@ -1,5 +1,6 @@
 import { Controller, Post, Headers, UseInterceptors, ClassSerializerInterceptor, Res, Get, UseGuards } from '@nestjs/common';
-import type { Response } from 'express';
+import type { CookieOptions, Response } from 'express';
+import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { User } from 'src/users/entities/user.entity';
@@ -13,7 +14,21 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly userService: UsersService,
+    private readonly configService: ConfigService,
   ) {}
+
+  /**
+   * Opciones de la cookie de sesión. En producción (HTTPS) COOKIE_SECURE=true.
+   * Frontend (app.agroconsultech.com) y API (api.agroconsultech.com) son el mismo
+   * sitio, así que sameSite 'lax' permite enviar la cookie entre ellos.
+   */
+  private get cookieOptions(): CookieOptions {
+    return {
+      httpOnly: true, // Prevents JS access (XSS protection)
+      secure: this.configService.get<string>('COOKIE_SECURE') === 'true',
+      sameSite: 'lax', // Helps against CSRF
+    };
+  }
 
   /**
    * @Description: Endpoint para obtener los datos del usuario autenticado.
@@ -41,9 +56,7 @@ export class AuthController {
     const { user, token } = await this.authService.validateFirebaseUser(authHeader);
 
     response.cookie('accessToken', token, {
-      httpOnly: true,    // Prevents JS access (XSS protection)
-      secure: false,     // Set to true in production with HTTPS
-      sameSite: 'lax',   // Helps against CSRF
+      ...this.cookieOptions,
       maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days in milliseconds
     });
 
@@ -57,11 +70,7 @@ export class AuthController {
    */
   @Post('logout')
   logout(@Res({ passthrough: true }) response: Response) {
-    response.clearCookie('accessToken', {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-    });
+    response.clearCookie('accessToken', this.cookieOptions);
 
     return { message: 'Logged out successfully' };
   }
