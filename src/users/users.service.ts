@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, InternalServerErrorException } from '@nestjs/common';
 import { CreateUserDto } from './dtos/create-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
@@ -20,15 +20,16 @@ export class UsersService {
   }
 
   async findOrCreate(firebaseUser: CreateUserDto): Promise<User> {
-    try {      
+    try {
       const existingUser = await this.userRepository.findOne({
-        where: { email: firebaseUser.email }
-      });      
-  
+        where: { email: firebaseUser.email },
+        relations: ['company', 'profile']
+      });
+
       if (existingUser) {
         return existingUser;
       }
-  
+
       const newUser = this.userRepository.create({
         googleId: firebaseUser.uid,
         email: firebaseUser.email,
@@ -38,11 +39,10 @@ export class UsersService {
           avatar: firebaseUser.profile.avatar,
         }
       });
-  
+
       return await this.userRepository.save(newUser);
     } catch (error) {
-      console.log(error);
-      return error;
+      throw new InternalServerErrorException('Error creating users: ', error.message)
     }
   }
 
@@ -74,7 +74,10 @@ export class UsersService {
   }
 
   private async findUserById(id: string): Promise<User> {
-    const user = await this.userRepository.findOne({ where: { id } });
+    const user = await this.userRepository.findOne({
+      where: { id },
+      relations: ['company', 'profile']
+    });
     if (!user) {
       throw new NotFoundException(`User with ID ${id} not found`);
     }
