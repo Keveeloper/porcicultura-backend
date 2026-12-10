@@ -68,7 +68,7 @@ $ npm run migration:run:prod
 ## Deployment (Railway)
 
 - **Build command:** `npm run build` (auto-detected)
-- **Pre-deploy command:** `npm run migration:run:prod`
+- **Migrations:** applied automatically on app startup (`migrationsRun`, disable with `DB_MIGRATIONS_RUN=false`). The pre-deploy command `npm run migration:run:prod` is optional.
 - **Start command:** `npm run start:prod`
 - **Variables:** see `.env.example`. Point the `POSTGRES_*` variables to the Railway Postgres service with references, e.g. `POSTGRES_HOST=${{Postgres.PGHOST}}`.
 

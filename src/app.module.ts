@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { join } from 'path';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UsersModule } from './users/users.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -31,6 +32,10 @@ import { DailyMealsModule } from './daily_meals/daily_meals.module';
         autoLoadEntities: true,
         // Schema changes go through migrations. Only enable for quick local experiments.
         synchronize: configService.get<string>('DB_SYNCHRONIZE') === 'true',
+        // Apply pending migrations on startup (set DB_MIGRATIONS_RUN=false to disable).
+        migrations: [join(__dirname, 'database', 'migrations', '*.{ts,js}')],
+        migrationsRun: configService.get<string>('DB_MIGRATIONS_RUN') !== 'false',
+        logging: ['error', 'warn', 'migration'],
       }),
     }),
     UsersModule,
